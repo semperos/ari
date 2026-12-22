@@ -1,0 +1,31 @@
+/ Tests for the rng.* verbs (R-compatible Mersenne-Twister + Inversion).
+/ Expected values come from R 4.6.2, e.g. set.seed(1234); rnorm(3).
+/ Exhaustive bit-for-bit checks against R live in rng/core_test.go.
+/ R's normals differ in the last bit between arm64 and x86-64 builds (FMA),
+/ so normals here are compared within 1e-15; state and runif are exact.
+near:{&/~(abs x-y)>1e-15*abs y}
+
+/ --- rng.seed ---
+tt.t{1234~rng.seed 1234}
+tt.t{rng.seed 1234; 624 -1394370482 -1723143049~3#rng.state 0}  / .Random.seed[2:4]
+tt.t{625~#rng.state 0}
+
+/ --- rng.rnorm ---
+tt.t{rng.seed 1234; near[rng.rnorm 3;-1.2070657493854211 0.27742924211066006 1.0844411766830557]}
+tt.t{"N"~@rng.rnorm 0}
+tt.t{rng.seed 9; a:rng.rnorm 5; rng.seed 9; a~rng.rnorm 5}
+/ sd=0 returns the mean and consumes no draws, as in R
+tt.t{rng.seed -7; a:rng.rnorm[2;10 20;0]; (10 20.0~a)&near[rng.rnorm 1;-0.44961272857821433]}
+
+/ --- rng.runif ---
+tt.t{rng.seed 1234; 3.5116653508739546 5.8003473216667771~rng.runif[2;3;7.5]}
+tt.t{&/{(x>0)&x<1}rng.runif 1000}
+
+/ --- rng.qnorm ---
+tt.t{near[rng.qnorm 0.975 0.5 1e-300;1.9599639845400534 0 -37.047096299361201]}
+
+/ --- errors ---
+tt.t{"caught"~.[rng.rnorm;,"a";{"caught"}]}
+tt.t{"caught"~.[rng.rnorm;(3;"a";1);{"caught"}]}
+tt.t{"caught"~.[rng.rnorm;(3;0);{"caught"}]}
+tt.t{"caught"~.[rng.seed;,1.5;{"caught"}]}

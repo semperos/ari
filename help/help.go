@@ -10,7 +10,7 @@ import (
 )
 
 // HelpFunc returns a combined help function covering Goal's core language and
-// all ari extensions (http, sql, ratelimit). Pass it to
+// all ari extensions (http, sql, ratelimit, rng). Pass it to
 // cmd.Config{Help: help.HelpFunc()}.
 func HelpFunc() func(string) string { //nolint:revive // name stutters by design: callers use arihelp.HelpFunc()
 	return goalhelp.Wrap(
@@ -32,6 +32,7 @@ func extensionHelp() func(string) string {
 	m["http"] = helpHTTP
 	m["sql"] = helpSQL
 	m["ratelimit"] = helpRateLimit
+	m["rng"] = helpRNG
 
 	// helps
 	m["helps"] = `helps s    return help text for topic s as a string (same topics as help)
@@ -40,6 +41,7 @@ func extensionHelp() func(string) string {
 	addHTTPVerbHelp(m)
 	addSQLVerbHelp(m)
 	addRateLimitVerbHelp(m)
+	addRNGVerbHelp(m)
 
 	return func(s string) string { return m[s] }
 }
@@ -142,6 +144,19 @@ sql.exec[db; "INSERT … VALUES(?)"; args]  parameterised exec
   tx supports the same sql.q, sql.exec, and sql.tx interface as db.`
 }
 
+// addRNGVerbHelp adds the individual rng.* verb entries.
+func addRNGVerbHelp(m map[string]string) {
+	m["rng.seed"] = `rng.seed i    seed the R-compatible generator, like R's set.seed(i); returns i
+  rng.seed 1234`
+	m["rng.runif"] = `rng.runif i             i uniform draws in (0,1), like R's runif(i)
+rng.runif[i;min;max]    like runif(i,min,max); min/max atoms or recycled lists`
+	m["rng.rnorm"] = `rng.rnorm i             i standard normal draws, like R's rnorm(i)
+rng.rnorm[i;mean;sd]    like rnorm(i,mean,sd); mean/sd atoms or recycled lists`
+	m["rng.qnorm"] = `rng.qnorm p    standard normal quantile of p, like R's qnorm(p)
+  rng.qnorm 0.975    / 1.959963984540054`
+	m["rng.state"] = `rng.state 0    generator state as 625 ints, like R's .Random.seed[-1]`
+}
+
 // addRateLimitVerbHelp adds the individual ratelimit.* verb entries.
 func addRateLimitVerbHelp(m map[string]string) {
 	m["ratelimit.new"] = `ratelimit.new i    create a leaky-bucket RateLimiter allowing i requests/second
@@ -171,6 +186,7 @@ Extensions:
 "http"      HTTP client extension (http.get, http.post, http.client, …)
 "sql"       SQL extension (sql.open, sql.q, sql.exec, sql.tx)
 "ratelimit" rate limiter extension (ratelimit.new, ratelimit.take)
+"rng"       R-compatible random numbers (rng.seed, rng.rnorm, rng.runif, …)
 verb        where verb is an extension verb (like "http.get")
 
 Notations:
@@ -283,4 +299,25 @@ Example:
 
 For HTTP clients prefer http.client's RateLimitPerSecond option, which calls
 the rate limiter automatically before every request through that client.
+`
+
+const helpRNG = `RNG VERBS HELP
+An R-compatible random number generator: R's default "Mersenne-Twister"
+uniform generator with "Inversion" normals, seeded exactly like set.seed.
+With the same seed, draws are bit-for-bit identical to R's.
+
+rng.seed i              like set.seed(i); returns i
+rng.runif i             like runif(i): i uniform draws in (0,1)
+rng.runif[i;min;max]    like runif(i,min,max)
+rng.rnorm i             like rnorm(i): i standard normal draws
+rng.rnorm[i;mean;sd]    like rnorm(i,mean,sd)
+rng.qnorm p             like qnorm(p): standard normal quantiles
+rng.state 0             like .Random.seed[-1]: generator state (625 ints)
+
+min/max and mean/sd may be atoms or lists, recycled as in R. The state is
+separate from Goal's own rt.seed / ? generator.
+
+Example (R: set.seed(1234); rnorm(3, mean=280, sd=0.1)):
+  rng.seed 1234
+  rng.rnorm[3;280;0.1]
 `

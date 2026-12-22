@@ -1,10 +1,55 @@
-/ statistics
-main.libs import "math"
-/ cile[f;N] returns the f-th quantile of a collection (e.g. cile[0.25;x] = Q1).
-/ The collection is sorted ascending before computing; f is the cumulative
-/ proportion to keep (0.5 = median, 0.25 = Q1, 0.75 = Q3).
-cile:{[ofone;coll]coll:^coll; cile:1-ofone; ntodrop:_cile*#coll; *ntodrop_|coll}
-/ summary[N] returns a dictionary of summary statistics:
-/   count, min, q25, median, mean, q75, max, sd
-summary:{[coll]scoll:^coll; ..[count:#scoll;min:&/scoll;q25:cile[0.25;scoll];median:math.med scoll;mean:math.avg scoll;q75:cile[0.75;scoll];max:|/scoll;sd:math.dev coll]}
+/ statistics. Names and behavior follow q: avg, avgs, mavg, msum, med, var,
+/ svar, dev, sdev, cov, scov and cor. Nulls (0n) are ignored by avg, the
+/ variance family and cile (pairwise for cov, scov and cor); med, like q's,
+/ does not skip them.
+
+/ --- means ---
+/ avg[N] returns the mean of a list, ignoring nulls.
+avg:{(+/x)%#x:x@&~nan x}
+/ avgs[N] returns the cumulative average.
+avgs:{(+\x)%1+!#x}
+/ msum[i;N] returns the i-item moving sums (sums of the previous i items).
+msum:{s-(x#0)»s:+\y}
+/ mavg[i;N] returns the simple moving average (avg of the previous i items).
+mavg:{msum[x;y]%(1+!x-1)»(#y)#x}
+
+/ --- order statistics ---
+/ med[N] returns the median, averaging two middle values for even lengths.
+med:{?[2!n:#x:^x;"n"$x -2!n;(+/x -1 0+-2!n)%2]}
+/ cile[p;N] returns the p-quantile(s) of N (p an atom or list in [0,1]),
+/ interpolating between order statistics like R's default quantile (type 7):
+/ cile[0.5;x] is the median and cile[0.25 0.75;x] the quartiles. Ignores nulls.
+cile:{[p;x]x:^x@&~nan x
+ {[x;p]?[0=n:#x;0n;[ix:1+p*n-1; lo:_ix; hi:-_-ix; h:ix-lo; a:x@"i"$lo-1; b:x@"i"$hi-1
+  ?[(ix>lo)&~b=a;((1-h)*a)+h*b;"n"$a]]]}[x]'p}
+/ qpi[i;Y] returns i-quantile partition grouping indices.
+qpi:{(-#y)!x*<<y}
+
+/ --- spread and association ---
+/ var, dev and cov divide by n (population), like q; svar, sdev and scov
+/ divide by n-1 (sample), like q's and R's var, sd and cov. Sums are centered,
+/ with a second pass to refine the mean, so a large mean loses no precision.
+/ demean[N] returns deviations from the mean, x-avg x (nulls stay null).
+demean:{x-m+avg x-m:avg x}
+/ var[N] returns the population variance (divides by n).
+var:{avg d*d:demean x}
+/ svar[N] returns the sample variance (divides by n-1).
+svar:{(n*var x)%-1+n:+/~nan x}
+/ dev[N] returns the population standard deviation.
+dev:{sqrt var x}
+/ sdev[N] returns the sample standard deviation.
+sdev:{sqrt svar x}
+/ cov[N;N] returns the population covariance (divides by n).
+cov:{i:&~nan x+y; avg demean[x i]*demean y i}
+/ scov[N;N] returns the sample covariance (divides by n-1).
+scov:{(n*cov[x;y])%-1+n:+/~nan x+y}
+/ cor[N;N] returns the Pearson correlation, clamped to [-1,1].
+cor:{i:&~nan x+y; x:x i; y:y i; -1.0|1.0&cov[x;y]%dev[x]*dev y}
+
+/ --- summary ---
+/ summary[N] returns a dictionary of summary statistics, ignoring nulls:
+/   count, min, q25, median, mean, q75, max, sd (sample standard deviation,
+/   as in R's summary tables and pandas' describe).
+summary:{x:x@&~nan x; (q25;q75):cile[0.25 0.75;x]
+ ..[count:#x;min:&/x;q25:q25;median:med x;mean:avg x;q75:q75;max:|/x;sd:sdev x]}
 1

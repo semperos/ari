@@ -22,6 +22,7 @@ import (
 
 	goalhttp "github.com/semperos/ari/http"
 	goalratelimit "github.com/semperos/ari/ratelimit"
+	goalrng "github.com/semperos/ari/rng"
 )
 
 //go:embed libs
@@ -62,6 +63,7 @@ func FullOptions() Options {
 //   - Base64 verbs (base64.enc, base64.dec, …)
 //   - Zip verbs (zip.open, zip.write)
 //   - Rate-limit verbs (ratelimit.new, ratelimit.take)
+//   - R-compatible random verbs (rng.seed, rng.rnorm, rng.runif, …)
 //   - HTTP client verbs (http.client, http.get, http.post, …)
 //   - libs global (embedded libs/)
 //
@@ -81,6 +83,9 @@ func New(opts Options) (*goal.Context, error) {
 
 	// Rate limiting verbs (ratelimit.new, ratelimit.take)
 	goalratelimit.Import(ctx, "")
+
+	// R-compatible random number verbs (rng.seed, rng.rnorm, rng.runif, …)
+	goalrng.Import(ctx, "")
 
 	// HTTP client verbs (http.client, http.get, http.post, …)
 	goalhttp.Import(ctx, "")

@@ -6,7 +6,7 @@ set -e
 cd "$(dirname "$0")/.."
 
 # Go package tests (sql, http, …)
-go test -v -failfast -race -covermode=atomic -coverprofile=coverage.txt -coverpkg=./... ./sql/... ./http/...
+go test -v -failfast -race -covermode=atomic -coverprofile=coverage.txt -coverpkg=./... ./sql/... ./http/... ./rng/...
 
 # Goal-level tests
 # GOALLIB makes libs/ available to plain `import "name"` calls in Goal files,
