@@ -1,6 +1,10 @@
 # vnext
 
 - New `rng` extension: an R-compatible random number generator (R's default Mersenne-Twister with Inversion normals). `rng.seed`, `rng.rnorm`, `rng.runif`, `rng.qnorm`, `rng.state` give draws bit-for-bit identical to R's `set.seed`, `rnorm`, `runif`, `qnorm`, `.Random.seed`, verified against R 4.6.2.
+- Breaking: statistics moved from `libs/math.goal` to `libs/stats.goal`, which now holds `avg`, `avgs`, `msum`, `mavg`, `med`, `cile`, `qpi`, `demean`, `var`, `svar`, `dev`, `sdev`, `cov`, `scov`, `cor` and `summary`; `math` keeps `pi`, `gcd`, `lcm` and `cmb`. Use `stats.avg` where you used `math.avg`. `stats` no longer imports `math` from the binary's embedded copy of the libraries.
+- The `stats` verbs follow q: `var`, `dev` and `cov` divide by n; new `svar`, `sdev` and `scov` divide by n-1 (like R's `var`, `sd` and `cov`). `avg`, the variance family and `cile` ignore nulls (pairwise for `cov`/`scov`/`cor`), and empty and single-item lists give the same results as q. They use centered sums with a second pass to refine the mean, instead of `avg[x*x]-avg[x]^2`, which lost precision for data with large means and could return a negative variance. New `stats.demean` returns deviations from the mean. `stats.cor` is clamped to [-1,1]. `tests/stats-test.goal` checks these against results from q (`tests/testdata/stats-q.q`).
+- Breaking: `stats.cile` now interpolates like R's default `quantile` (type 7), so `cile[0.5;x]` equals `med x`, and it accepts a list of probabilities. Before, it returned the nearest lower order statistic without interpolating. Checked against R (`tests/testdata/cile-r.R`).
+- Breaking: `stats.summary` ignores nulls, and its `sd` is now the sample standard deviation (`sdev`), as in R and pandas.
 
 # v0.5.1 2026-10-21
 

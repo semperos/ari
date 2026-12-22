@@ -1,7 +1,7 @@
 labtitle:"Sets"
 labauthor:"Daniel Gregoire"
 libs import"set"
-libs import"math"
+libs import"stats"
 
 /===============================================================================
 Set Operations
@@ -76,8 +76,8 @@ union1fn:{workfn union1}
 union2fn:{workfn union2}
 union1timings:1_1000 union1fn\0n;#union1timings
 union2timings:1_1000 union2fn\0n;#union2timings
-math.avg union1timings
-math.avg union2timings
+stats.avg union1timings
+stats.avg union2timings
 
 /===============================================================================
 Set union (cont'd)
@@ -90,8 +90,8 @@ bigxfn:{s1:0i?deck;s2:0i?!10;start:time"unixmicro";union2[s1;s2];end:time"unixmi
 bigyfn:{s1:0i?!10;s2:0i?deck;start:time"unixmicro";union2[s1;s2];end:time"unixmicro";end-start}
 bigxtimings:1_1000 bigxfn\0n;#bigxtimings
 bigytimings:1_1000 bigyfn\0n;#bigytimings
-math.avg bigxtimings
-math.avg bigytimings
+stats.avg bigxtimings
+stats.avg bigytimings
 
 /===============================================================================
 Set union (cont'd)
@@ -106,8 +106,8 @@ bigxfn:{s1:0i?deck;s2:0i?!10;start:time"unixmicro";union[s1;s2];end:time"unixmic
 bigyfn:{s1:0i?!10;s2:0i?deck;start:time"unixmicro";union[s1;s2];end:time"unixmicro";end-start}
 bigxtimings:1_1000 bigxfn\0n;#bigxtimings
 bigytimings:1_1000 bigyfn\0n;#bigytimings
-math.avg bigxtimings
-math.avg bigytimings
+stats.avg bigxtimings
+stats.avg bigytimings
 
 /===============================================================================
 Set intersection

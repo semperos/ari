@@ -1,0 +1,9 @@
+/ Tests for libs/math.goal (constants, number theory, combinatorics).
+import "math"
+
+tt.t{3.141592653589793~math.pi}
+tt.t{6~math.gcd[12;18]}
+tt.t{1~math.gcd[17;5]}
+tt.t{12~math.lcm[4;6]}
+tt.t{(0 0 1;1 2 2)~math.cmb 3}               / pairs (0,1) (0,2) (1,2)
+tt.t{("a" "a" "b";"b" "c" "c")~math.cmb "a" "b" "c"}

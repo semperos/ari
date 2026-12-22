@@ -1,16 +1,71 @@
-/ Tests for libs/stats.goal — load via import "stats" (requires GOALLIB=libs).
+/ Tests for libs/stats.goal. The q-named verbs (avg, var, svar, dev, sdev,
+/ cov, scov, cor) are checked against q's results, shown as the q expression;
+/ cile is checked against R's quantile(type=7).
 / Note: in Goal, `f ,x` is parsed as the dyadic join `f , x`, not function
 / application. Use bracket notation `f[,x]` when passing an enlisted atom.
-
 import "stats"
 
-/ --- stats.cile ---
-tt.t{3~stats.cile[0.5;1 2 3 4 5]}  / median of odd list
-tt.t{2~stats.cile[0.5;1 2 3 4]}    / median of even list
-tt.t{2~stats.cile[0.25;1 2 3 4 5]} / Q1
-tt.t{4~stats.cile[0.75;1 2 3 4 5]} / Q3
-tt.t{5~stats.cile[1.0;1 2 3 4 5]}  / max via cile
-tt.t{3~stats.cile[0.5;5 3 1 4 2]}  / sorts input before computing
+/ --- variance family, exact cases (q expression in the comment) ---
+tt.t{2.0~stats.var 1 2 3 4 5}                          / var 1 2 3 4 5
+tt.t{2.5~stats.svar 1 2 3 4 5}                         / svar 1 2 3 4 5
+tt.t{2.0~stats.dev 2 4 4 4 5 5 7 9}                    / dev 2 4 4 4 5 5 7 9
+tt.t{2.1380899352993952~stats.sdev 2 4 4 4 5 5 7 9}    / sdev 2 4 4 4 5 5 7 9
+tt.t{1.6~stats.cov[1 2 3 4 5;2 1 4 3 5]}               / 1 2 3 4 5 cov 2 1 4 3 5
+tt.t{2.0~stats.scov[1 2 3 4 5;2 1 4 3 5]}              / 1 2 3 4 5 scov 2 1 4 3 5
+tt.t{0.5~stats.svar 1 2}                               / svar 1 2
+tt.t{2.0~stats.var 1e8+1 2 3 4 5}                      / var 1e8+1 2 3 4 5f
+
+/ --- empty and single-item lists ---
+tt.t{0.0~stats.var[,5.0]}                              / var enlist 5f  -> 0f
+tt.t{nan stats.svar[,5.0]}                             / svar enlist 5f -> 0n
+tt.t{nan stats.var 0#0.0}                              / var `float$() -> 0n
+tt.t{nan stats.avg 0#0.0}                              / avg `float$() -> 0n
+tt.t{nan stats.cor[1 1 1;1 2 3.0]}                     / 1 1 1 cor 1 2 3f -> 0n
+
+/ --- nulls are ignored (pairwise for cov, scov, cor) ---
+tt.t{3.0~stats.avg 1 2 0n 4 5}                         / avg 1 2 0n 4 5
+tt.t{2.5~stats.var 1 2 0n 4 5}                         / var 1 2 0n 4 5
+tt.t{3.3333333333333335~stats.svar 1 2 0n 4 5}         / svar 1 2 0n 4 5
+tt.t{1.5555555555555554~stats.cov[1 2 0n 4;1 2 3 4.0]} / 1 2 0n 4 cov 1 2 3 4f
+tt.t{2.333333333333333~stats.scov[1 2 0n 4;1 2 3 4.0]} / 1 2 0n 4 scov 1 2 3 4f
+tt.t{-1.0~stats.cor[1 2 0n 4;4 3 2 1.0]}               / 1 2 0n 4 cor 4 3 2 1f
+
+/ --- deliberate differences from q ---
+/ ari refines the mean with a second pass, so this is exact; q gives 2.2e-16.
+tt.t{0.0~stats.var 3#1e8+0.1}
+/ cor is clamped to [-1,1]; unclamped this is 1.0000000000000002.
+tt.t{1.0~stats.cor[x;x:0.32773431716486812 0.60210067476145923 0.60439405404031277]}
+
+/ --- 200 random datasets from q (tests/testdata/stats-q.q), 36 with nulls ---
+/ q's float summation order is not reproducible from Goal, so results are
+/ compared to a relative tolerance of 1e-13 (n vs n-1 differ by over 1%).
+/ Both sides must be null, or neither (a NaN fails every comparison).
+near:{(nan[x]=nan y)&(nan y)|~(abs x-y)>1e-13*abs y}
+rows:{"n"$" "\x}'"\n"\-1_read"tests/testdata/stats-q.txt"
+got:{n:"i"$*x; a:n#1_x; b:n#(1+n)_x
+ (stats.avg a;stats.var a;stats.svar a;stats.dev a;stats.sdev a;stats.cov[a;b];stats.scov[a;b];stats.cor[a;b])}'rows
+want:-8#'rows
+tt.t{200~#rows}
+tt.t{&/,/near'[got;want]}
+
+/ --- stats.med (q's med) ---
+tt.t{3.0~stats.med 5 3 1 4 2}
+tt.t{2.5~stats.med 1 2 3 4}
+
+/ --- stats.cile (R's quantile type 7; q expression shown where useful) ---
+tt.t{3.0~stats.cile[0.5;1 2 3 4 5]}        / median of odd list
+tt.t{2.5~stats.cile[0.5;1 2 3 4]}          / median of even list interpolates
+tt.t{2.0~stats.cile[0.25;1 2 3 4 5]}       / Q1
+tt.t{4.0~stats.cile[0.75;1 2 3 4 5]}       / Q3
+tt.t{1.75 3.25~stats.cile[0.25 0.75;1 2 3 4]}
+tt.t{1.0 5.0~stats.cile[0 1;5 3 1 4 2]}    / min and max; sorts input
+tt.t{2.0~stats.cile[0.5;1 0n 3]}           / ignores nulls
+tt.t{nan stats.cile[0.5;0#0.0]}
+tt.t{(stats.med x)~stats.cile[0.5;x:3.2 1.1 7.7 2.5 9.4 0.3]}
+/ 300 random cases from R (tests/testdata/cile-r.R), compared exactly.
+crows:{"n"$" "\x}'"\n"\-1_read"tests/testdata/cile-r.txt"
+tt.t{300~#crows}
+tt.t{&/{n:"i"$*x; (*|x)~stats.cile[x 1;n#2_x]}'crows}
 
 / --- stats.summary ---
 / All dict values are floats because the homogeneous value array unifies
@@ -23,13 +78,8 @@ tt.t{3.0~r["mean"]}
 tt.t{3.0~r["median"]}
 tt.t{2.0~r["q25"]}
 tt.t{4.0~r["q75"]}
-tt.t{1e-10>abs[r["sd"]-sqrt 2.0]}
+tt.t{1.5811388300841898~r["sd"]}            / sample sd: R's sd(1:5)
 
-/ summary sorts its input — same result for any permutation
-r2:stats.summary 5 3 1 4 2
-tt.t{5.0~r2["count"]}
-tt.t{1.0~r2["min"]}
-tt.t{5.0~r2["max"]}
-tt.t{3.0~r2["mean"]}
-
-1
+/ summary sorts its input and ignores nulls
+r2:stats.summary 5 3 0n 1 4 2
+tt.t{r~r2}
