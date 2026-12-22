@@ -5,3 +5,4 @@ dist/
 wasm_exec.js
 *.wasm
 dev/
+.scratch

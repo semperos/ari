@@ -1,6 +1,6 @@
 # Ari
 
-Ari is a set of extensions to the [Goal] programming language that includes SQL support (SQLite and DuckDB) and an HTTP client with rate limiting support.
+Ari is a set of extensions to the [Goal] programming language. It includes SQL support (SQLite and DuckDB), an HTTP client with rate limiting support, and data analysis utilities.
 
 This is my personal daily driver for scripting and data analysis, even in the age of coding agents. Parts of this code base have been developed using coding agents and LLMs.
 

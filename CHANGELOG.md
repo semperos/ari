@@ -1,5 +1,7 @@
 # vnext
 
+- New `rng` extension: an R-compatible random number generator (R's default Mersenne-Twister with Inversion normals). `rng.seed`, `rng.rnorm`, `rng.runif`, `rng.qnorm`, `rng.state` give draws bit-for-bit identical to R's `set.seed`, `rnorm`, `runif`, `qnorm`, `.Random.seed`, verified against R 4.6.2.
+
 # v0.5.1 2026-10-21
 
 - Security: built with Go 1.26.10, which distrusts the compromised eMudhra intermediate CA certificates in `crypto/x509` ([GO-2026-6809](https://pkg.go.dev/vuln/GO-2026-6809), CVE-2026-111943). This affects TLS verification for the HTTP client. Upgraded `golang.org/x/net` to v0.61.0.
